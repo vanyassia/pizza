@@ -83,7 +83,16 @@ mix=next(node for node in nt.nodes if node.type=='MIX_SHADER')
 gloss=nt.nodes.new('ShaderNodeBsdfGlossy');gloss.inputs['Roughness'].default_value=.023
 fresnel=nt.nodes.new('ShaderNodeFresnel');fresnel.inputs['IOR'].default_value=1.32
 nt.links.new(gloss.outputs[0],mix.inputs[2])
-nt.links.new(fresnel.outputs[0],mix.inputs[0])
+# Trace reflections from the exterior interface of this thin, straight-through pane.
+geometry=nt.nodes.new('ShaderNodeNewGeometry')
+front_reflection=nt.nodes.new('ShaderNodeMath')
+front_reflection.operation='MULTIPLY_ADD'
+front_reflection.inputs[1].default_value=-1
+front_reflection.inputs[2].default_value=1
+nt.links.new(geometry.outputs['Backfacing'],front_reflection.inputs[0])
+weight=nt.nodes.new('ShaderNodeMath');weight.operation='MULTIPLY'
+nt.links.new(fresnel.outputs[0],weight.inputs[0]);nt.links.new(front_reflection.outputs[0],weight.inputs[1])
+nt.links.new(weight.outputs[0],mix.inputs[0])
 group('08  •  Оснастка линии')
 # Back panelling, folded seams and plumbing add depth behind the moving carriage.
 for x,w in [(-.55,.19),(-.316,.234),(-.067,.223),(.155,.156)]:
